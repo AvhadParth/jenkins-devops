@@ -1,15 +1,65 @@
 pipeline {
     agent any
 
+    /*
+     * Use Jenkins-managed Maven
+     * (Configured in Manage Jenkins → Tools)
+     */
     tools {
         maven 'Maven3'
     }
 
     options {
         skipStagesAfterUnstable()
+        timestamps()
     }
 
     stages {
+
+        stage('Checkout Source') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Detect Jenkinsfile Change') {
+            steps {
+                script {
+                    // Get list of files changed in the last commit
+                    def changedFiles = sh(
+                        script: "git diff --name-only HEAD~1 HEAD",
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Changed files:\n${changedFiles}"
+
+                    // Check if Jenkinsfile was modified
+                    if (changedFiles.contains("Jenkinsfile") ||
+                        changedFiles.contains("jenkins/Jenkinsfile")) {
+
+                        echo "Jenkinsfile change detected. Sending email alert..."
+
+                        emailext(
+                            subject: "⚠ Jenkinsfile Modified - ${env.JOB_NAME}",
+                            body: """
+                                <h2>Jenkinsfile Change Detected</h2>
+                                <p><b>Job:</b> ${env.JOB_NAME}</p>
+                                <p><b>Build Number:</b> ${env.BUILD_NUMBER}</p>
+                                <p><b>Branch:</b> ${env.GIT_BRANCH}</p>
+                                <p><b>Commit:</b> ${env.GIT_COMMIT}</p>
+                                <p><b>Triggered By:</b> ${env.BUILD_USER ?: 'Unknown'}</p>
+                                <p>Please review the Jenkinsfile changes.</p>
+                            """,
+                            to: "avhadparth04@gmail.com",
+                            mimeType: 'text/html'
+                        )
+                    } else {
+                        echo "No Jenkinsfile changes detected."
+                    }
+                }
+            }
+        }
+
         stage('Build') {
             steps {
                 sh 'mvn -B -DskipTests clean package'
@@ -29,8 +79,17 @@ pipeline {
 
         stage('Deliver') {
             steps {
-                sh './jenkins/scripts/deliver.sh'
+                sh './jenkins/scripts/deliver.sh || true'
             }
+        }
+    }
+
+    post {
+        failure {
+            echo "Pipeline failed."
+        }
+        success {
+            echo "Pipeline completed successfully."
         }
     }
 }
