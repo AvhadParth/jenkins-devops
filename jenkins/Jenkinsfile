@@ -2,11 +2,14 @@ pipeline {
     agent any
 
     /*
-     * Use Jenkins-managed Maven
-     * (Configured in Manage Jenkins → Tools)
+     * Jenkins-managed tools
      */
     tools {
         maven 'Maven3'
+    }
+
+    environment {
+        SONAR_SCANNER_HOME = tool 'SonarScanner'
     }
 
     options {
@@ -25,7 +28,6 @@ pipeline {
         stage('Detect Jenkinsfile Change') {
             steps {
                 script {
-                    // Get list of files changed in the last commit
                     def changedFiles = sh(
                         script: "git diff --name-only HEAD~1 HEAD",
                         returnStdout: true
@@ -33,7 +35,6 @@ pipeline {
 
                     echo "Changed files:\n${changedFiles}"
 
-                    // Check if Jenkinsfile was modified
                     if (changedFiles.contains("Jenkinsfile") ||
                         changedFiles.contains("jenkins/Jenkinsfile")) {
 
@@ -73,6 +74,27 @@ pipeline {
             post {
                 always {
                     junit 'target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        /* 🔍 NEW: SonarQube Analysis */
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        export PATH=$SONAR_SCANNER_HOME/bin:$PATH
+                        mvn sonar:sonar
+                    '''
+                }
+            }
+        }
+
+        /* 🚦 NEW: Quality Gate */
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 2, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
