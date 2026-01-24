@@ -1,19 +1,29 @@
 package com.mycompany.app;
 
-/**
- * Hello world!
- */
 public class App {
 
-    private static final String MESSAGE = "Hello World!";
-
-    public App() {}
-
-    public static void main(String[] args) {
-        System.out.println(MESSAGE);
+    // BUG: Null pointer possibility
+    public static void printLength(String str) {
+        System.out.println(str.length()); // SonarQube will flag this
     }
 
-    public String getMessage() {
-        return MESSAGE;
+    // CODE SMELL: Magic number + useless condition
+    public static int calculate(int a) {
+        if (a == 10) {
+            return 10;
+        }
+        return a * 10; // magic number
+    }
+
+    // BUG: Infinite loop possibility
+    public static void loopForever() {
+        while (true) {
+            System.out.println("Running...");
+        }
+    }
+
+    public static void main(String[] args) {
+        printLength(null); // definite bug
+        calculate(5);
     }
 }
