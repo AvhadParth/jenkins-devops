@@ -1,25 +1,19 @@
 package com.mycompany.app;
 
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+class AppTest {
 
-/**
- * Unit test for simple App.
- */
-public class AppTest
-{
     @Test
-    public void testAppConstructor() {
-        App app1 = new App();
-        App app2 = new App();
-        assertEquals(app1.getMessage(), app2.getMessage());
+    void testCalculate() {
+        assertEquals(50, App.calculate(5));
     }
 
     @Test
-    public void testAppMessage()
-    {
-        App app = new App();
-        assertEquals("Hello World!", app.getMessage());
+    void testNullPointerBug() {
+        assertThrows(NullPointerException.class, () -> {
+            App.printLength(null);
+        });
     }
 }
