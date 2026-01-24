@@ -1,19 +1,12 @@
 package com.mycompany.app;
 
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+public class App {
 
-class AppTest {
-
-    @Test
-    void testCalculate() {
-        assertEquals(50, App.calculate(5));
+    public static int calculate(int x) {
+        return x * 10;
     }
 
-    @Test
-    void testNullPointerBug() {
-        assertThrows(NullPointerException.class, () -> {
-            App.printLength(null);
-        });
+    public static void printLength(String s) {
+        System.out.println(s.length()); // intentional NPE risk
     }
 }
